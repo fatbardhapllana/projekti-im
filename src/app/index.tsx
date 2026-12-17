@@ -1,29 +1,30 @@
 ﻿import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dil } from '../lib/hyrja';
-import { useSesioni } from '../lib/sesioni';
 import { supabase } from '../lib/supabase';
 
-type Lende = { id: number; emri: string };
+type Rreshti = { id: number; emri: string; kartelat: { count: number }[] | null };
+type Lende = { id: number; emri: string; numri: number };
 
 export default function Lendet() {
-  const { sesioni } = useSesioni();
   const [lendet, setLendet] = useState<Lende[]>([]);
-  const [emri, setEmri] = useState('');
   const [dukeNgarkuar, setDukeNgarkuar] = useState(true);
   const [gabimi, setGabimi] = useState<string | null>(null);
 
   const ngarko = useCallback(async () => {
     const { data, error } = await supabase
       .from('lendet')
-      .select('id, emri')
-      .order('id', { ascending: false });
+      .select('id, emri, kartelat(count)')
+      .order('id', { ascending: true });
     if (error) {
       setGabimi(error.message);
     } else {
       setGabimi(null);
-      setLendet(data ?? []);
+      const rreshtat = (data ?? []) as unknown as Rreshti[];
+      setLendet(
+        rreshtat.map((r) => ({ id: r.id, emri: r.emri, numri: r.kartelat?.[0]?.count ?? 0 }))
+      );
     }
     setDukeNgarkuar(false);
   }, []);
@@ -31,17 +32,6 @@ export default function Lendet() {
   useEffect(() => {
     ngarko();
   }, [ngarko]);
-
-  async function shto() {
-    if (!emri.trim()) return;
-    const { error } = await supabase.from('lendet').insert({ emri: emri.trim() });
-    if (error) {
-      Alert.alert('Gabim', error.message);
-      return;
-    }
-    setEmri('');
-    ngarko();
-  }
 
   async function dalje() {
     try {
@@ -55,42 +45,35 @@ export default function Lendet() {
     <View style={stilet.faqja}>
       <View style={stilet.koka}>
         <View style={{ flex: 1 }}>
-          <Text style={stilet.titulli}>Lëndët e mia</Text>
-          <Text style={stilet.email}>{sesioni?.user.email}</Text>
+          <Text style={stilet.pershendetje}>Përshëndetje!</Text>
+          <Text style={stilet.pyetja}>Çfarë përsërisim sot?</Text>
         </View>
         <Pressable style={stilet.dil} onPress={dalje}>
           <Text style={stilet.dilTekst}>Dil</Text>
         </Pressable>
       </View>
 
-      <View style={stilet.rreshti}>
-        <TextInput
-          style={stilet.fusha}
-          placeholder="Lënda e re (p.sh. Përpunimi i Big Data)"
-          value={emri}
-          onChangeText={setEmri}
-        />
-        <Pressable style={stilet.shto} onPress={shto}>
-          <Text style={stilet.shtoTekst}>Shto</Text>
-        </Pressable>
-      </View>
-
       {dukeNgarkuar ? (
-        <ActivityIndicator style={{ marginTop: 24 }} />
+        <ActivityIndicator style={{ marginTop: 32 }} />
       ) : gabimi ? (
         <Text style={stilet.gabim}>Gabim: {gabimi}</Text>
       ) : (
         <FlatList
           data={lendet}
           keyExtractor={(l) => String(l.id)}
-          ListEmptyComponent={<Text style={stilet.bosh}>Nuk ke asnjë lëndë ende. Shto të parën.</Text>}
+          ListEmptyComponent={<Text style={stilet.bosh}>Nuk ka lëndë ende.</Text>}
           renderItem={({ item }) => (
             <Pressable
               style={stilet.karta}
               onPress={() => router.push({ pathname: '/lenda/[id]', params: { id: String(item.id) } })}
             >
-              <Text style={stilet.kartaTekst}>{item.emri}</Text>
-              <Text style={stilet.shigjeta}>›</Text>
+              <Text style={stilet.kartaTitulli}>{item.emri}</Text>
+              <View style={stilet.kartaFundi}>
+                <Text style={stilet.kartaNentitulli}>{item.numri + ' kartela'}</Text>
+                <View style={stilet.fillo}>
+                  <Text style={stilet.filloTekst}>Fillo ›</Text>
+                </View>
+              </View>
             </Pressable>
           )}
         />
@@ -101,35 +84,24 @@ export default function Lendet() {
 
 const stilet = StyleSheet.create({
   faqja: { flex: 1, paddingTop: 64, paddingHorizontal: 20, backgroundColor: '#f6f7f9' },
-  koka: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  titulli: { fontSize: 26, fontWeight: '800', color: '#1f3a6e' },
-  email: { fontSize: 13, color: '#666' },
-  dil: { borderWidth: 1, borderColor: '#1f3a6e', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14 },
-  dilTekst: { color: '#1f3a6e', fontWeight: '700' },
-  rreshti: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  fusha: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#d0d5dd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-  },
-  shto: { backgroundColor: '#1f3a6e', borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center' },
-  shtoTekst: { color: '#fff', fontWeight: '700' },
+  koka: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 28 },
+  pershendetje: { fontSize: 32, fontWeight: '800', color: '#1f3a6e' },
+  pyetja: { fontSize: 17, color: '#667085', marginTop: 4 },
+  dil: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#e8ecf4' },
+  dilTekst: { color: '#1f3a6e', fontWeight: '700', fontSize: 13 },
   karta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#e4e7ec',
+    backgroundColor: '#1f3a6e',
+    borderRadius: 18,
+    padding: 22,
+    marginBottom: 14,
+    minHeight: 150,
+    justifyContent: 'space-between',
   },
-  kartaTekst: { flex: 1, fontSize: 18 },
-  shigjeta: { fontSize: 24, color: '#1f3a6e' },
-  bosh: { color: '#666', marginTop: 24, textAlign: 'center' },
+  kartaTitulli: { fontSize: 26, fontWeight: '800', color: '#fff' },
+  kartaFundi: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24 },
+  kartaNentitulli: { fontSize: 15, color: '#cbd5f0', fontWeight: '600' },
+  fillo: { backgroundColor: '#ffe14d', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16 },
+  filloTekst: { color: '#1f3a6e', fontWeight: '800', fontSize: 15 },
+  bosh: { color: '#667085', marginTop: 24, textAlign: 'center' },
   gabim: { color: '#b42318', marginTop: 24 },
 });
