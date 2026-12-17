@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+﻿import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { dil } from '../lib/hyrja';
 import { useSesioni } from '../lib/sesioni';
@@ -65,7 +66,7 @@ export default function Lendet() {
       <View style={stilet.rreshti}>
         <TextInput
           style={stilet.fusha}
-          placeholder="Lënda e re (p.sh. Elektronikë)"
+          placeholder="Lënda e re (p.sh. Përpunimi i Big Data)"
           value={emri}
           onChangeText={setEmri}
         />
@@ -84,9 +85,13 @@ export default function Lendet() {
           keyExtractor={(l) => String(l.id)}
           ListEmptyComponent={<Text style={stilet.bosh}>Nuk ke asnjë lëndë ende. Shto të parën.</Text>}
           renderItem={({ item }) => (
-            <View style={stilet.karta}>
+            <Pressable
+              style={stilet.karta}
+              onPress={() => router.push({ pathname: '/lenda/[id]', params: { id: String(item.id) } })}
+            >
               <Text style={stilet.kartaTekst}>{item.emri}</Text>
-            </View>
+              <Text style={stilet.shigjeta}>›</Text>
+            </Pressable>
           )}
         />
       )}
@@ -113,8 +118,18 @@ const stilet = StyleSheet.create({
   },
   shto: { backgroundColor: '#1f3a6e', borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center' },
   shtoTekst: { color: '#fff', fontWeight: '700' },
-  karta: { backgroundColor: '#fff', borderRadius: 8, padding: 16, marginBottom: 8, borderWidth: 1, borderColor: '#e4e7ec' },
-  kartaTekst: { fontSize: 18 },
+  karta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#e4e7ec',
+  },
+  kartaTekst: { flex: 1, fontSize: 18 },
+  shigjeta: { fontSize: 24, color: '#1f3a6e' },
   bosh: { color: '#666', marginTop: 24, textAlign: 'center' },
   gabim: { color: '#b42318', marginTop: 24 },
 });

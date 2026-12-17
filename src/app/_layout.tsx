@@ -17,6 +17,7 @@ function Navigimi() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!sesioni}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="lenda/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!sesioni}>
         <Stack.Screen name="hyrja" />
