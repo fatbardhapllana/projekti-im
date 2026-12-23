@@ -2,19 +2,22 @@
 import { ActivityIndicator, View } from 'react-native';
 import { SesioniProvider, useSesioni } from '../lib/sesioni';
 
+const SFONDI = '#0b1430';
+const ARI = '#f2c14e';
+
 function Navigimi() {
   const { sesioni, dukeNgarkuar } = useSesioni();
 
   if (dukeNgarkuar) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: SFONDI }}>
+        <ActivityIndicator size="large" color={ARI} />
       </View>
     );
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: SFONDI } }}>
       <Stack.Protected guard={!!sesioni}>
         <Stack.Screen name="index" />
         <Stack.Screen name="lenda/[id]" />

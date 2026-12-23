@@ -1,6 +1,6 @@
 ﻿import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../../lib/supabase';
 
 type Kartela = { id: number; pyetja: string; pergjigja: string };
@@ -73,26 +73,29 @@ export default function LendaEkrani() {
 
   return (
     <View style={stilet.faqja}>
-      <Pressable onPress={() => router.back()}>
+      <StatusBar barStyle="light-content" />
+      <View style={stilet.drita} />
+      <Pressable style={stilet.butoniMbrapa} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
         <Text style={stilet.mbrapa}>‹ Lëndët</Text>
       </Pressable>
       <Text style={stilet.titulli}>{emriLendes}</Text>
 
       {dukeNgarkuar ? (
-        <ActivityIndicator style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={ARI} style={{ marginTop: 40 }} />
       ) : gabimi ? (
         <Text style={stilet.gabim}>Gabim: {gabimi}</Text>
       ) : pako.length === 0 ? (
         <Text style={stilet.bosh}>Nuk ka kartela për këtë lëndë ende.</Text>
       ) : mbaruar ? (
         <View style={stilet.fundi}>
+          <Text style={stilet.trofeu}>🏆</Text>
           <Text style={stilet.fundiTitulli}>Mbarove!</Text>
           <Text style={stilet.fundiTekst}>
             {'E dije ' + (pako.length - nukIDija.length) + ' nga ' + pako.length + ' kartela.'}
           </Text>
           {nukIDija.length > 0 && (
             <Pressable style={stilet.butoniKryesor} onPress={() => nisPako(nukIDija)}>
-              <Text style={stilet.butoniTekst}>
+              <Text style={stilet.butoniKryesorTekst}>
                 {"Përsërit ato që s'i dije (" + nukIDija.length + ')'}
               </Text>
             </Pressable>
@@ -138,39 +141,66 @@ export default function LendaEkrani() {
   );
 }
 
+const SFONDI = '#0b1430';
+const KARTA = '#152247';
+const KUFIRI = '#2a3a68';
+const ARI = '#f2c14e';
+const BARDHE = '#ffffff';
+const ZBEHTE = '#aab4d4';
+
 const stilet = StyleSheet.create({
-  faqja: { flex: 1, paddingTop: 64, paddingHorizontal: 20, paddingBottom: 32, backgroundColor: '#f6f7f9' },
-  mbrapa: { fontSize: 16, color: '#1f3a6e', marginBottom: 8 },
-  titulli: { fontSize: 24, fontWeight: '800', color: '#1f3a6e', marginBottom: 12 },
-  progresi: { fontSize: 14, color: '#666', marginBottom: 6 },
-  shiriti: { height: 6, backgroundColor: '#e4e7ec', borderRadius: 3, marginBottom: 16, overflow: 'hidden' },
-  shiritiPlot: { height: 6, backgroundColor: '#1f3a6e' },
+  faqja: {
+    flex: 1,
+    width: '100%',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) + 16 : 64,
+    paddingHorizontal: 22,
+    paddingBottom: 32,
+    backgroundColor: SFONDI,
+    overflow: 'hidden',
+  },
+  drita: {
+    position: 'absolute', top: -120, right: -100, width: 320, height: 320,
+    borderRadius: 160, backgroundColor: '#3457d5', opacity: 0.25,
+  },
+  butoniMbrapa: {
+    alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 99,
+    borderWidth: 1, borderColor: KUFIRI, marginBottom: 20,
+  },
+  mbrapa: { fontSize: 15, fontWeight: '700', color: BARDHE },
+  titulli: { fontSize: 32, fontWeight: '900', color: BARDHE, letterSpacing: -0.6, marginBottom: 16 },
+  progresi: { fontSize: 14, fontWeight: '700', color: ZBEHTE, marginBottom: 8 },
+  shiriti: { height: 8, backgroundColor: KARTA, borderRadius: 4, marginBottom: 20, overflow: 'hidden' },
+  shiritiPlot: { height: 8, backgroundColor: ARI, borderRadius: 4 },
   karta: {
     flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 16,
+    backgroundColor: BARDHE,
+    borderRadius: 26,
     borderWidth: 2,
-    borderColor: '#1f3a6e',
-    padding: 24,
+    borderColor: BARDHE,
+    padding: 26,
     justifyContent: 'center',
+    shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 24, shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
   },
-  kartaPergjigje: { backgroundColor: '#1f3a6e' },
-  etiketa: { fontSize: 12, fontWeight: '800', letterSpacing: 1.5, color: '#1f3a6e', marginBottom: 12 },
-  etiketaPergjigje: { color: '#cbd5f0' },
-  kartaTekst: { fontSize: 22, fontWeight: '700', color: '#111' },
-  kartaTekstPergjigje: { fontSize: 18, fontWeight: '500', color: '#fff', lineHeight: 26 },
-  udhezim: { textAlign: 'center', color: '#888', marginTop: 16, fontSize: 14 },
+  kartaPergjigje: { backgroundColor: KARTA, borderColor: ARI },
+  etiketa: { fontSize: 12, fontWeight: '800', letterSpacing: 1.5, color: '#3457d5', marginBottom: 14 },
+  etiketaPergjigje: { color: ARI },
+  kartaTekst: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: SFONDI },
+  kartaTekstPergjigje: { fontSize: 18, fontWeight: '500', color: BARDHE, lineHeight: 27 },
+  udhezim: { textAlign: 'center', color: ZBEHTE, marginTop: 18, fontSize: 14 },
   rreshti: { flexDirection: 'row', gap: 12, marginTop: 16 },
-  vendim: { flex: 1, borderRadius: 12, padding: 16, alignItems: 'center' },
-  vendimJo: { backgroundColor: '#b42318' },
-  vendimPo: { backgroundColor: '#1a7f4b' },
-  butoniTekst: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  vendim: { flex: 1, borderRadius: 14, height: 54, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  vendimJo: { backgroundColor: '#8f2d3b', borderColor: '#f97083' },
+  vendimPo: { backgroundColor: '#12805c', borderColor: '#32d3a0' },
+  butoniTekst: { color: BARDHE, fontSize: 16, fontWeight: '800' },
   fundi: { flex: 1, justifyContent: 'center' },
-  fundiTitulli: { fontSize: 32, fontWeight: '800', color: '#1f3a6e', textAlign: 'center' },
-  fundiTekst: { fontSize: 18, textAlign: 'center', marginTop: 8, marginBottom: 32, color: '#333' },
-  butoniKryesor: { backgroundColor: '#1f3a6e', borderRadius: 12, padding: 16, alignItems: 'center', marginBottom: 12 },
-  butoniDyte: { borderWidth: 1, borderColor: '#1f3a6e', borderRadius: 12, padding: 16, alignItems: 'center' },
-  butoniDyteTekst: { color: '#1f3a6e', fontSize: 16, fontWeight: '700' },
-  bosh: { color: '#666', marginTop: 40, textAlign: 'center' },
-  gabim: { color: '#b42318', marginTop: 40 },
+  trofeu: { fontSize: 56, textAlign: 'center', marginBottom: 12 },
+  fundiTitulli: { fontSize: 36, fontWeight: '900', color: ARI, textAlign: 'center' },
+  fundiTekst: { fontSize: 18, textAlign: 'center', marginTop: 10, marginBottom: 32, color: ZBEHTE },
+  butoniKryesor: { backgroundColor: ARI, borderRadius: 14, padding: 16, alignItems: 'center', marginBottom: 12 },
+  butoniKryesorTekst: { color: SFONDI, fontSize: 16, fontWeight: '800' },
+  butoniDyte: { borderWidth: 1, borderColor: KUFIRI, borderRadius: 14, padding: 16, alignItems: 'center' },
+  butoniDyteTekst: { color: BARDHE, fontSize: 16, fontWeight: '700' },
+  bosh: { color: ZBEHTE, marginTop: 40, textAlign: 'center' },
+  gabim: { color: '#b42318', backgroundColor: '#fef3f2', padding: 12, borderRadius: 10, marginTop: 40 },
 });

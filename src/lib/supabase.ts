@@ -1,6 +1,7 @@
-﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import 'react-native-url-polyfill/auto';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -12,19 +13,27 @@ if (!supabaseUrl || !supabaseKey) {
   );
 }
 
+const storage =
+  Platform.OS === 'web'
+    ? undefined
+    : AsyncStorage;
+
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
-    storage: AsyncStorage,
+    ...(storage ? { storage } : {}),
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
   },
 });
 
-AppState.addEventListener('change', (gjendja) => {
-  if (gjendja === 'active') {
-    supabase.auth.startAutoRefresh();
-  } else {
-    supabase.auth.stopAutoRefresh();
-  }
-});
+// Auto-refresh vetëm në React Native
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') {
+      supabase.auth.startAutoRefresh();
+    } else {
+      supabase.auth.stopAutoRefresh();
+    }
+  });
+}
